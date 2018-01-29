@@ -1,0 +1,27 @@
+From d28e8b2b7530db8e4f9ad18387fb58c346809198 Mon Sep 17 00:00:00 2001
+From: Xavier Roumegue <xroumegue@gmail.com>
+Date: Mon, 29 Jan 2018 18:52:51 +0100
+Subject: [PATCH 2/2] arm: mm: Flush and invalidate in user coherent cache
+ clean callback
+
+Signed-off-by: Xavier Roumegue <xroumegue@gmail.com>
+---
+ arch/arm/mm/cache-v7.S | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm/mm/cache-v7.S b/arch/arm/mm/cache-v7.S
+index d2dd211f66ee..32f576c5bf3b 100644
+--- a/arch/arm/mm/cache-v7.S
++++ b/arch/arm/mm/cache-v7.S
+@@ -281,7 +281,7 @@ ENTRY(v7_coherent_user_range)
+ 	ALT_UP(W(nop))
+ #endif
+ 1:
+- USER(	mcr	p15, 0, r12, c7, c11, 1	)	@ clean D line to the point of unification
++ USER(	mcr	p15, 0, r12, c7, c14, 1	)	@ clean/invalidate D line to the point of unification
+ 	add	r12, r12, r2
+ 	cmp	r12, r1
+ 	blo	1b
+-- 
+2.16.1
+

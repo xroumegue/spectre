@@ -90,7 +90,11 @@ static inline uint64_t timed_read(volatile uint8_t *addr) {
 /********************************************************************
 Analysis code
 ********************************************************************/
+#ifdef __arm__
+#define CACHE_HIT_THRESHOLD 20 /* assume cache hit if time <= threshold */
+#else
 #define CACHE_HIT_THRESHOLD 80 /* assume cache hit if time <= threshold */
+#endif
 /* Report best guess in value[0] and runner-up in value[1] */
 void readMemoryByte(size_t malicious_x, uint8_t value[2], int score[2]) {
   static int results[256];

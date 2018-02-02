@@ -5,9 +5,11 @@ ccflags-y := -DDEBUG
 else
 
 KDIR ?= /lib/modules/`uname -r`/build
+ARCH ?=
+CROSS_COMPILE ?=
 
 default:
-	make -C $(KDIR) M=$$PWD
+	make -C $(KDIR) ARCH=$(ARCH) CROSS_COMPILE=$(CROSS_COMPILE) M=$$PWD
 
 clean:
 	rm -f *.o *.ko

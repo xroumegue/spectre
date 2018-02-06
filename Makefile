@@ -1,3 +1,5 @@
+.DEFAULT_GOAL := all
+
 CFLAGS=-O0
 spectre: src/spectre.o
 	$(CC) -o $@ $<

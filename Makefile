@@ -1,16 +1,24 @@
 .DEFAULT_GOAL := all
 
-CFLAGS=-O0
-spectre: src/spectre.o
-	$(CC) -o $@ $<
+CFLAGS= -fno-strict-overflow
+
+src/spectre.o: src/spectre.c
+	$(CC) -O0 $(CFLAGS) -c -o $@ $<
+
+src/victim_function.o: src/victim_function.c
+	$(CC) -Os $(CFLAGS) -c -o $@ $<
+
+spectre: src/spectre.o src/victim_function.o
+	$(CC) -o $@ $^
 
 .PHONY: clean
 clean: modules_clean
-	rm -f spectre src/spectre.o
+	rm -f spectre src/*.o
 
 ARCH ?=
 CROSS_COMPILE ?=
 KDIR ?= /lib/modules/`uname -r`/build
+
 
 .PHONY: modules
 modules:

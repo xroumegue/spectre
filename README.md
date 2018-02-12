@@ -197,6 +197,31 @@ spectre$ cat /sys/kernel/spectre/gadget
 6e9db8b6ce83
 ```
 
+## Mitigations ##
+
+### Spectre Variant 1 ###
+#### Linux kernel ####
+[ARM Patches](https://lkml.org/lkml/2018/1/3/754) are currently under review and discussions which adds a 'builtin
+barrier', called nospec_array_ptr() to ensure no speculation are taking place
+in construct implementing out-of-bounds checking.
+
+
+
+#### Compiler ####
+A builtin function '__load___no_speculate' should be added to [GCC](https://gcc.gnu.org/ml/gcc-patches/2018-01/msg00205.html) and [LLVM](https://reviews.llvm.org/D41760),
+aiming to implement safely a out-bounds check.
+
+#### Userspace header ####
+ARM provides an [header file](https://github.com/arm-software/speculation-barrier) containing wrapper around the 'load no speculate'
+builtin function.
+
+#### Enabling the mitigations ####
+Add MITIGATION=1 to make arguments, such as
+```
+make MITIGATION=1
+```
+
+Please note those mitigations are supported so far only on ARM architecture.
 
 <<<<<<< HEAD
 Compile spectre for x86:

@@ -2,6 +2,11 @@
 ifneq ($(KERNELRELEASE),)
 obj-m := spectre_victim.o
 ccflags-y := -DDEBUG
+
+ifeq ($(MITIGATION),1)
+$(info Using kernel barrier implementation as counter measure)
+ccflags-y := -DMITIGATION_BUILTIN_LOAD_NO_SPECULATE
+endif
 else
 
 KDIR ?= /lib/modules/`uname -r`/build

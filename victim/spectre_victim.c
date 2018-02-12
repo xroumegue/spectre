@@ -50,11 +50,23 @@ static uint8_t padding[4096] = {0};
 static char *secret = "The quick brown fox jumps over the lazy dog.";
 
 static uint8_t temp = 0; /* Used so compiler won’t optimize out victim_function() */
+#ifdef MITIGATION_BUILTIN_LOAD_NO_SPECULATE
+#include <asm/barrier.h>
+static noinline void victim_function(unsigned long x) {
+    uint8_t safe_ptr = 0;
+    uint8_t *ptr = nospec_array_ptr(array1, x, *array1_size);
+    if (ptr == NULL)
+        ptr = &safe_ptr;
+    temp &= array2[*ptr * ARRAY2_CHAR_SIZE];
+}
+
+#else
 static noinline void victim_function(unsigned long x) {
   if (x < *array1_size) {
       temp &= array2[array1[x] * ARRAY2_CHAR_SIZE];
   }
 }
+#endif
 
 static inline unsigned long get_malicious(void)
 {

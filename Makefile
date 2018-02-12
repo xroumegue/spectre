@@ -1,6 +1,10 @@
 .DEFAULT_GOAL := all
 
-CFLAGS= -fno-strict-overflow
+CFLAGS= -fno-strict-overflow -Iinclude
+
+ifdef MITIGATION
+CFLAGS += -DMITIGATION_BUILTIN_LOAD_NO_SPECULATE
+endif
 
 src/spectre.o: src/spectre.c
 	$(CC) -O0 $(CFLAGS) -c -o $@ $<
@@ -19,10 +23,9 @@ ARCH ?=
 CROSS_COMPILE ?=
 KDIR ?= /lib/modules/`uname -r`/build
 
-
 .PHONY: modules
 modules:
-	make -C victim ARCH=$(ARCH) CROSS_COMPILE=$(CROSS_COMPILE) KDIR=$(KDIR)
+	make -C victim MITIGATION=$(MITIGATION) ARCH=$(ARCH) CROSS_COMPILE=$(CROSS_COMPILE) KDIR=$(KDIR)
 
 .PHONY: modules_clean
 modules_clean:

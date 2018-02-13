@@ -22,6 +22,7 @@ clean: modules_clean
 ARCH ?=
 CROSS_COMPILE ?=
 KDIR ?= /lib/modules/`uname -r`/build
+INSTALL_MOD_PATH ?=
 
 .PHONY: modules
 modules:
@@ -30,6 +31,10 @@ modules:
 .PHONY: modules_clean
 modules_clean:
 	make -C victim clean
+
+.PHONY: modules_install
+modules_install:
+	make -C victim MITIGATION=$(MITIGATION) ARCH=$(ARCH) CROSS_COMPILE=$(CROSS_COMPILE) KDIR=$(KDIR) INSTALL_MOD_PATH=$(INSTALL_MOD_PATH) install
 
 .PHONY: all
 all: spectre modules

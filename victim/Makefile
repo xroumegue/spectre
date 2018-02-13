@@ -12,6 +12,7 @@ else
 KDIR ?= /lib/modules/`uname -r`/build
 ARCH ?=
 CROSS_COMPILE ?=
+INSTALL_MOD_PATH ?=
 
 default:
 	make -C $(KDIR) ARCH=$(ARCH) CROSS_COMPILE=$(CROSS_COMPILE) M=$$PWD
@@ -24,7 +25,7 @@ clean:
 	rm -Rf .tmp_versions
 
 install:
-	make -C $(KDIR) M=$$PWD modules_install
+	make -C $(KDIR) ARCH=$(ARCH) INSTALL_MOD_PATH=$(INSTALL_MOD_PATH) M=$$PWD modules_install
 
 endif
 

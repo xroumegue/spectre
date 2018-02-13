@@ -1,0 +1,86 @@
+From 599f02688bc7a9ce7cf288db99eaa0400dbc23a0 Mon Sep 17 00:00:00 2001
+From: Mark Rutland <mark.rutland@arm.com>
+Date: Thu, 7 Dec 2017 17:14:24 +0000
+Subject: [PATCH 4/7] asm-generic/barrier: add nospec_array_ptr()
+
+Under speculation, CPUs may mis-predict branches in bounds checks. Thus,
+memory accesses under a bounds check may be speculated even if the
+bounds check fails, providing a primitive for building a side channel.
+
+This patch adds a generic nospec_array_ptr() that can be used to inhibit
+the user of out-of-bounds pointers under speculation, catering for the
+common case of an array bounds check.
+
+A generic implementation is provided for compatibility, but does not
+guarantee safety under speculation. Architectures are expected to
+override either nospec_array_ptr or __nospec_barrier as necessary to
+provide protection.
+
+Signed-off-by: Mark Rutland <mark.rutland@arm.com>
+Signed-off-by: Will Deacon <will.deacon@arm.com>
+Cc: Daniel Willams <dan.j.williams@intel.com>
+Cc: Peter Zijlstra <peterz@infradead.org>
+---
+ include/asm-generic/barrier.h | 46 +++++++++++++++++++++++++++++++++++
+ 1 file changed, 46 insertions(+)
+
+diff --git a/include/asm-generic/barrier.h b/include/asm-generic/barrier.h
+index fe297b599b0a..dc875879b76e 100644
+--- a/include/asm-generic/barrier.h
++++ b/include/asm-generic/barrier.h
+@@ -54,6 +54,52 @@
+ #define read_barrier_depends()		do { } while (0)
+ #endif
+ 
++/*
++ * Inhibit subsequent speculative memory accesses.
++ *
++ * Architectures with a suitable memory barrier should provide an
++ * implementation. This is non-portable, and generic code should use
++ * nospec_array_ptr().
++ */
++#ifndef __nospec_barrier
++#define __nospec_barrier()		do { } while (0)
++#endif
++
++/**
++ * nospec_array_ptr - Generate a pointer to an array element, ensuring the
++ * pointer is bounded under speculation.
++ *
++ * @arr: the base of the array
++ * @idx: the index of the element
++ * @sz: the number of elements in the array
++ *
++ * If @idx falls in the interval [0, @sz), returns the pointer to @arr[@idx],
++ * otherwise returns NULL.
++ *
++ * Architectures without a __nospec_barrier() should override this to ensure
++ * that the returned pointer falls within the array bounds both under
++ * architectural execution and under speculation, preventing propagation of an
++ * out-of-bounds pointer to code which is speculatively executed.
++ */
++#ifndef nospec_array_ptr
++#define nospec_array_ptr(arr, idx, sz)					\
++({									\
++	typeof(&(arr)[0]) __nap_arr = (arr);				\
++	typeof(&(arr)[0]) __nap_elem = NULL;				\
++	typeof(idx) __nap_idx = (idx);					\
++	typeof(sz) __nap_sz = (sz);					\
++									\
++	if (__nap_idx < __nap_sz)					\
++		__nap_elem = &__nap_arr[__nap_idx];			\
++									\
++	__nospec_barrier();						\
++									\
++	__nap_elem;							\
++})
++#endif
++
++#undef __nospec_barrier
++
+ #ifndef __smp_mb
+ #define __smp_mb()	mb()
+ #endif
+-- 
+2.16.1
+

@@ -1,7 +1,7 @@
 From d28e8b2b7530db8e4f9ad18387fb58c346809198 Mon Sep 17 00:00:00 2001
 From: Xavier Roumegue <xroumegue@gmail.com>
 Date: Mon, 29 Jan 2018 18:52:51 +0100
-Subject: [PATCH 2/2] arm: mm: Flush and invalidate in user coherent cache
+Subject: [PATCH 2/7] arm: mm: Flush and invalidate in user coherent cache
  clean callback
 
 Signed-off-by: Xavier Roumegue <xroumegue@gmail.com>

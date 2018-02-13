@@ -1,0 +1,31 @@
+From aff1e356c18510d0a3d03b4127cbd2819381a71b Mon Sep 17 00:00:00 2001
+From: Xavier Roumegue <xroumegue@gmail.com>
+Date: Fri, 2 Feb 2018 14:29:29 +0100
+Subject: [PATCH 3/7] configs: Add some debug options
+
+Signed-off-by: Xavier Roumegue <xroumegue@gmail.com>
+---
+ arch/arm/configs/imx_v7_defconfig | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm/configs/imx_v7_defconfig b/arch/arm/configs/imx_v7_defconfig
+index 25fbcf67a6c2..f546ef5b5937 100644
+--- a/arch/arm/configs/imx_v7_defconfig
++++ b/arch/arm/configs/imx_v7_defconfig
+@@ -416,11 +416,12 @@ CONFIG_NLS_ASCII=y
+ CONFIG_NLS_ISO8859_1=y
+ CONFIG_NLS_ISO8859_15=m
+ CONFIG_NLS_UTF8=y
+-CONFIG_DEBUG_FS=y
+ CONFIG_MAGIC_SYSRQ=y
+ # CONFIG_SCHED_DEBUG is not set
+ # CONFIG_DEBUG_BUGVERBOSE is not set
+ # CONFIG_FTRACE is not set
++CONFIG_ARM_PTDUMP=y
++CONFIG_DEBUG_USER=y
+ CONFIG_SECURITYFS=y
+ CONFIG_CRYPTO_USER=y
+ CONFIG_CRYPTO_TEST=m
+-- 
+2.16.1
+

@@ -1,19 +1,35 @@
 .DEFAULT_GOAL := all
 
-CFLAGS= -fno-strict-overflow -Iinclude
+
+LDFLAGS=
+CFLAGS= -fno-strict-overflow -Iinclude -D_GNU_SOURCE
+
+ifeq ($(TIMING_READ),COUNTER)
+  CFLAGS += -DUSE_CPU_COUNTER
+  $(info Using HW cpu counter for timing measurements)
+else ifeq ($(TIMING_READ),THREAD)
+  CFLAGS += -DUSE_THREAD_COUNTER
+  LDFLAGS += -lpthread
+  $(info Using counting thread for timing measurements)
+else
+ CFLAGS += -DUSE_CPU_COUNTER
+ $(info Falback: Using HW cpu counter for timing measurements)
+endif
 
 ifdef MITIGATION
 CFLAGS += -DMITIGATION_BUILTIN_LOAD_NO_SPECULATE
 endif
 
+CFLAGS_VICTIM= -Os
+
 src/spectre.o: src/spectre.c
 	$(CC) -O0 $(CFLAGS) -c -o $@ $<
 
 src/victim_function.o: src/victim_function.c
-	$(CC) -Os $(CFLAGS) -c -o $@ $<
+	$(CC) $(CFLAGS_VICTIM) $(CFLAGS) -c -o $@ $<
 
 spectre: src/spectre.o src/victim_function.o
-	$(CC) -o $@ $^
+	$(CC) $(LDFLAGS) -o $@ $^
 
 .PHONY: clean
 clean: modules_clean

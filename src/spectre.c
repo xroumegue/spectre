@@ -106,6 +106,12 @@ static inline void flush(void *addr) {
     e = s + CACHE_LINE_SIZE - 4;
     __builtin___clear_cache ((void *)s, (void*)e);
 }
+#elif defined __aarch64__
+static inline void flush(void *addr) {
+	asm volatile ("DC CIVAC, %[ad]" : : [ad] "r" (addr));
+	asm volatile("DSB SY");
+}
+
 #endif
 
 #if defined USE_CPU_COUNTER
@@ -131,6 +137,21 @@ static inline uint64_t timed_read(volatile uint8_t *addr) {
     asm volatile ("mrc p15, 0, %0, c9, c13, 0" : "=r"(time));
     return (uint64_t) time;
 }
+
+#elif defined __aarch64__
+/* Cortex ARM V8 PMU counter */
+static inline uint64_t timed_read(volatile uint8_t *addr) {
+    register uint64_t time;
+    int junk = 0;
+
+    asm volatile ("isb ; msr pmccntr_el0, %0" :: "r"(0));
+    junk = * addr; /* MEMORY ACCESS TO TIME */
+    asm volatile ("isb ; mrs %0, pmccntr_el0" : "=r" (time));
+
+    return (uint64_t) time;
+
+}
+
 #endif
 #elif defined USE_THREAD_COUNTER
 

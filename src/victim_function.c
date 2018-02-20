@@ -17,8 +17,28 @@ void victim_function(size_t x) {
 }
 #else
 void victim_function(size_t x) {
+#ifdef __aarch64__
+    asm volatile (
+        "ADR X1, array1_size\n\t"
+        "ADR X2, array1\n\t"
+        "ADR X3, array2\n\t"
+        "LDR X3, [X3]\n\t"
+        "LDR X2, [X2]\n\t"
+        "DSB SY\n\t"
+        "LDR W1, [X1]\n\t"
+        "CMP X1, X0\n\t"
+        "B.LS 1f\n\t"
+        "LDRB W0, [X2, X0]\n\t"
+        "UBFIZ X0, X0, #9, #8\n\t"
+        "LDRB W0, [X3, X0]\n\t"
+        "1:\n\t"
+        "ret\n\t"
+        );
+
+#else
   if (x < *array1_size) {
     temp &= array2[array1[x] * ARRAY2_CHAR_SIZE];
   }
+#endif
 }
 #endif

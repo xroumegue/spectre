@@ -4,13 +4,17 @@
 LDFLAGS=
 CFLAGS= -fno-strict-overflow -Iinclude -D_GNU_SOURCE
 
-ifeq ($(TIMING_READ),COUNTER)
+ifeq ($(COUNTER),HW)
   CFLAGS += -DUSE_CPU_COUNTER
   $(info Using HW cpu counter for timing measurements)
-else ifeq ($(TIMING_READ),THREAD)
+else ifeq ($(COUNTER),THREAD)
   CFLAGS += -DUSE_THREAD_COUNTER
   LDFLAGS += -lpthread
   $(info Using counting thread for timing measurements)
+else ifeq ($(COUNTER),POSIX)
+  CFLAGS += -DUSE_POSIX_COUNTER
+  LDFLAGS += -lrt
+  $(info Using POSIX clock_gettime for timing measurements)
 else
  CFLAGS += -DUSE_CPU_COUNTER
  $(info Falback: Using HW cpu counter for timing measurements)

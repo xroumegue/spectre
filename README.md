@@ -28,6 +28,41 @@ linux-imx$ export KDIR=$(pwd)
 TBD
 
 ## Building
+### Timing measurement method selection
+Measuring the time to load an address, and estimate the  with reasonable accuracy can be achieved
+in several ways.
+
+#### Use of hardware counter
+##### x86
+The x86 platform exposes its Time Stamp Counter (aka tsc) through a dedicated instruction,
+(rdtsc) and does not require privileged mode.
+##### ARM
+The most hardware accurate counter is the cycle counter in each Performance Monitoring Unit (aka pmu),
+but can't be read from user mode with tweaking the pmu configuration register.
+Hence, a kernel patch is required to enable the cycle counters and enable their access from user land.
+
+#### Use of a dedicated counting thread
+A thread, scheduled on another core, which continuously increments a variable can be used
+as monotonic counter. Despite the counter accuracy is pretty low, cache hit and miss can be distinguished.
+
+Using such method does not require any privileged mode, and hence is a good candidate for a real hack.
+
+#### Use of a libc gettimeofday
+gettimeofday() is usually accelerated on modern linux system thanks to the Virtual Dynamic Shared object aka [VDSO](http://man7.org/linux/man-pages/man7/vdso.7.html). The kernel exposes some syscall through a shared library, preventing a heavy context switch and its associated measuring noise.
+
+This helps to provide a ns/us accuracy considering the latency introduced by the system call should be negligible (assuming the system call latency is roughly constant).
+
+#### Selecting the method
+A compiler switch COUNTER selects the timing measurement method:
+* COUNTER=HW for selecting the hardware counter method
+* COUNTER=THREAD for selecting the counting thread method
+* COUNTER=POSIX for selecting the libc method
+
+For example,
+```
+spectre$ make COUNTER=THREAD
+```
+
 ### x86
 ```
 spectre$ make

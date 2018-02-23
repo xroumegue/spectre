@@ -71,7 +71,7 @@ The x86 platform exposes its Time Stamp Counter (aka tsc) through a dedicated in
 (rdtsc) and does not require privileged mode.
 ##### ARM
 The most hardware accurate counter is the cycle counter in each Performance Monitoring Unit (aka pmu),
-but can't be read from user mode with tweaking the pmu configuration register.
+but can't be read from user mode without tweaking the pmu configuration register.
 Hence, a kernel patch is required to enable the cycle counters and enable their access from user land.
 
 #### Use of a dedicated counting thread

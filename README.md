@@ -48,6 +48,17 @@ Under speculation, the first call to load_array() may return the value of an
 out-of-bounds address, while the second call will influence microarchitectural
 state dependent on this value. This may provide an arbitrary read primitive.
 
+## Victim function ##
+
+Our victim function implements the following as in the original spectre
+publication:
+
+	void victim_function(size_t x) {
+		if (x < *array1_size) {
+			temp &= array2[array1[x] * ARRAY2_CHAR_SIZE];
+		}
+	}
+
 ## Setup Build environment
 ### Fetch the source
 + Clone the repository and install udev rule

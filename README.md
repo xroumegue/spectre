@@ -123,10 +123,8 @@ been proven preferrable to avoid load instruction in the speculative secret leak
 path.
 Compiler optimization level -Os  has demonstrated the best result.
 
-Adding more features to the exploit code is getting worse the exploit
-reliability.
-For example, such assembly depends does behave the same depending on the
-remaining code exploit
+Adding more features to the exploit code is getting the exploit reliability worse.
+For example, such assembly does not behave the same depending on the remaining code exploit
 
 	00011584 <victim_function>:
 	   11584:	e59f3038 	ldr	r3, [pc, #56]	; 115c4 <victim_function+0x40>

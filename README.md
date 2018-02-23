@@ -1,5 +1,53 @@
 # Spectre replication on imx
 
+## Brief explanation of the exploit
+*The following is extracted from linux kernel [documentation](https://elixir.bootlin.com/linux/v4.16-rc1/source/Documentation/speculation.txt),*
+and illustrates well the exploit concept.
+
+To improve performance and minimize average latencies, many contemporary CPUs
+employ speculative execution techniques such as branch prediction, performing
+work which may be discarded at a later stage.
+
+Typically speculative execution cannot be observed from architectural state,
+such as the contents of registers. However, in some cases it is possible to
+observe its impact on microarchitectural state, such as the presence or
+absence of data in caches. Such state may form side-channels which can be
+observed to extract secret information.
+
+For example, in the presence of branch prediction, it is possible for bounds
+checks to be ignored by code which is speculatively executed. Consider the
+following code:
+
+	int load_array(int *array, unsigned int idx) {
+		if (idx >= MAX_ARRAY_ELEMS)
+			return 0;
+		else
+			return array[idx];
+	}
+
+It is possible that a CPU mis-predicts the conditional branch, and
+speculatively loads array[idx], even if idx >= MAX_ARRAY_ELEMS. This value
+will subsequently be discarded, but the speculated load may affect
+microarchitectural state which can be subsequently measured.
+
+More complex sequences involving multiple dependent memory accesses may result
+in sensitive information being leaked. Consider the following code, building
+on the prior example:
+
+	int load_dependent_arrays(int *arr1, int *arr2, int idx)
+	{
+		int val1, val2,
+
+		val1 = load_array(arr1, idx);
+		val2 = load_array(arr2, val1);
+
+		return val2;
+	}
+
+Under speculation, the first call to load_array() may return the value of an
+out-of-bounds address, while the second call will influence microarchitectural
+state dependent on this value. This may provide an arbitrary read primitive.
+
 ## Setup Build environment
 ### Fetch the source
 + Clone the repository and install udev rule
@@ -48,9 +96,13 @@ as monotonic counter. Despite the counter accuracy is pretty low, cache hit and 
 Using such method does not require any privileged mode, and hence is a good candidate for a real hack.
 
 #### Use of a libc gettimeofday
-gettimeofday() is usually accelerated on modern linux system thanks to the Virtual Dynamic Shared object aka [VDSO](http://man7.org/linux/man-pages/man7/vdso.7.html). The kernel exposes some syscall through a shared library, preventing a heavy context switch and its associated measuring noise.
+gettimeofday() is usually accelerated on modern linux system
+thanks to the Virtual Dynamic Shared object,aka [VDSO](http://man7.org/linux/man-pages/man7/vdso.7.html).
+The kernel exposes some syscalls through this shared library,
+preventing a heavy context switch and its associated measuring noise.
 
-This helps to provide a ns/us accuracy considering the latency introduced by the system call should be negligible (assuming the system call latency is roughly constant).
+This helps to provide a ns/us accuracy considering the latency introduced
+by the system call should be negligible (assuming the system call latency is roughly constant).
 
 #### Selecting the method
 A compiler switch COUNTER selects the timing measurement method:
@@ -63,6 +115,12 @@ For example,
 spectre$ make COUNTER=THREAD
 ```
 
+#### Calibrating the side channel
+The exploit measures the cache hit and miss time, through a simple calibration
+routine, and determine a threshold used during voting process.
+
+
+### Building examples
 ### x86
 ```
 spectre$ make
@@ -138,6 +196,66 @@ Reading at malicious_x = 0xffffffffffdff26f... Success: 0x2E=’.’ score=23 (s
 ```
 
 ### Leaking a kernel secret through a kernel victim (gadget)
+#### Overall description ####
+The main actors of the attack are the following:
++ An offensive code running in a unprivileged mode, interacts with the kernel
+through legal mechanisms, such as syscalls.
+
++ A victim, the attacker wants to guess a secret.
+
++ A gadget, running in kernel mode the attacker will use to leak the secret.
+
+You can basically split the exploit in 3 important steps.
+The collaborative kernel module aims to demonstrate those.
+
+#### Characterizing the victim secret ####
+You obviously need to figure out the address of the secret you want to leak,
+and this might not be so trivial with recent kernels implementing Kernel Address
+Space Layout Randomization aka [KASLR](https://lwn.net/Articles/569635/)
+
+This steps is illustrated through the reading of a dedicated sysfs file of this extremely
+collaborative kernel driver. The payload of this file is the malicious offset to
+use, followed by the secret.
+
+```
+spectre$ cat /sys/kernel/spectre/secret
+6e9db8b6ce58 The quick brown fox jumps over the lazy dog.
+```
+
+#### Control the gadget ####
+The attacker must figure out how to control the exploit parameter,
+and how to measure the side channel.
+
+The gadget device memory map is mmapable so the attacker can control the malicious
+offset, and exploit the side channel through array2 from userspace.
+
+
+#### Run the attack ####
+Attacker exercises the gadget so that the secret is leaked through the side channel.
+
+Such step requires 3 actions:
++ Initialize the side channel
+Depending on the side channel method (flush and reload, or prime and probe),
+the offensive code prepares the side channel forcing cache flushes or cache
+filling.
+
++ Prepare the race condition parameters.
+Since the exploit is based on a race condition happening during speculative
+execution, the attacker must ensure the out of bounds check will be as slow as
+possible, and the speculative code execution will be as quick as possible so the
+leak can happen.
+
++ Exercise the gadget and measure the side channel.
+
+This is through done a sysfs file read (no matter the output of the read).
+
+```
+spectre$ cat /sys/kernel/spectre/gadget
+6e9db8b6ce83
+```
+
+
+#### Running the exploit
 + Load the "collaborative" module
 ```
 spectre$ sudo insmod victim/spectre_victim.ko
@@ -208,43 +326,102 @@ Note the kernel secret .i.e. "The quick brown fox jumps over the lazy dog." is
 different than the userspace secret .i.e. "The Magic Words are squeamish
 Ossifrage."
 
-The kernel attacks follows this scheme:
-
-+ Determine the secret address, and figure out the malicious offset (secret
-- array1)
-The gadget module exposes the malicious offset (and secret !) through sysfs
-```
-spectre$ cat /sys/kernel/spectre/secret
-6e9db8b6ce58 The quick brown fox jumps over the lazy dog.
-```
-
-+ Figure out how to control the exploit parameter, and how to measure the side
-channel.
-The gagdet device map is mmapable so the attacker can control the malicious
-offset, and exploit the side channel through array2 from userspace.
-
-
-+ Exercise the victim so that the secret is leaked through the side channel.
-The attack is performing the secret leak doing read of a sysfs file (no matter
-the output of the read)
-```
-spectre$ cat /sys/kernel/spectre/gadget
-6e9db8b6ce83
-```
-
 ## Mitigations ##
-
 ### Spectre Variant 1 ###
+
+*The following is extracted from linux kernel [documentation](https://elixir.bootlin.com/linux/v4.16-rc1/source/Documentation/speculation.txt)*
+and the same applies for userspace mitigation.
+
+The kernel provides a generic API to ensure that bounds checks are respected
+even under speculation. Architectures which are affected by speculation-based
+side-channels are expected to implement these primitives.
+
+The nospec_array_ptr() helper in <asm/barrier.h> can be used to prevent
+information from being leaked via side-channels.
+
+A call to nospec_array_ptr(arr, idx, sz) returns a sanitized pointer to
+arr[idx] only if idx falls in the [0, sz) interval. When idx < 0 or idx > sz,
+NULL is returned. Additionally, nospec_array_ptr() an out-of-bounds poitner is
+not propagated to code which is speculatively executed.
+
+This can be used to protect the earlier load_array() example:
+
+	int load_array(int *array, unsigned int idx)
+	{
+		int *elem;
+
+		elem = nospec_array_ptr(array, idx, MAX_ARRAY_ELEMS);
+		if (elem)
+			return *elem;
+		else
+			return 0;
+	}
+
+This can also be used in situations where multiple fields on a structure are
+accessed:
+
+	struct foo array[SIZE];
+	int a, b;
+
+	void do_thing(int idx)
+	{
+		struct foo *elem;
+
+		elem = nospec_array_ptr(array, idx, SIZE);
+		if (elem) {
+			a = elem->field_a;
+			b = elem->field_b;
+		}
+	}
+
+It is imperative that the returned pointer is used. Pointers which are
+generated separately are subject to a number of potential CPU and compiler
+optimizations, and may still be used speculatively. For example, this means
+that the following sequence is unsafe:
+
+	struct foo array[SIZE];
+	int a, b;
+
+	void do_thing(int idx)
+	{
+		if (nospec_array_ptr(array, idx, SIZE) != NULL) {
+			// unsafe as wrong pointer is used
+			a = array[idx].field_a;
+			b = array[idx].field_b;
+		}
+	}
+
+Similarly, it is unsafe to compare the returned pointer with other pointers,
+as this may permit the compiler to substitute one pointer with another,
+permitting speculation. For example, the following sequence is unsafe:
+
+	struct foo array[SIZE];
+	int a, b;
+
+	void do_thing(int idx)
+	{
+		struct foo *elem = nospec_array_ptr(array, idx, size);
+
+		// unsafe due to pointer substitution
+		if (elem == &array[idx]) {
+			a = elem->field_a;
+			b = elem->field_b;
+		}
+	}
+
+
+**To summarize, Spectre variant 1 mitigation requires to identify code snippets implementing out of bonds array checks, and patch them using freshly safe builtin primitives, provided either by the compiler, or a custom library.**
+
+So far (AFAIK), there is no way to automate the weak code snippets seeking.
+
 #### Linux kernel ####
-[ARM Patches](https://lkml.org/lkml/2018/1/3/754) are currently under review and discussions which adds a 'builtin
-barrier', called nospec_array_ptr() to ensure no speculation are taking place
-in construct implementing out-of-bounds checking.
-
-
+[ARM Patches](https://lkml.org/lkml/2018/1/3/754) have been merged during v4.16-rc1 merge window,
+which adds a 'builtin barrier', called nospec_array_ptr(array, index, array_size) to ensure no speculation are taking place in construct implementing out-of-bounds checking.
 
 #### Compiler ####
 A builtin function '__load___no_speculate' should be added to [GCC](https://gcc.gnu.org/ml/gcc-patches/2018-01/msg00205.html) and [LLVM](https://reviews.llvm.org/D41760),
 aiming to implement safely a out-bounds check.
+
 
 #### Userspace header ####
 ARM provides an [header file](https://github.com/arm-software/speculation-barrier) containing wrapper around the 'load no speculate'
@@ -256,7 +433,11 @@ Add MITIGATION=1 to make arguments, such as
 make MITIGATION=1
 ```
 
-Please note those mitigations are supported so far only on ARM architecture.
+Please note those mitigations are supported so far only on ARM architecture
+exploit variants.
+
+Kernel gadget uses the kernel builtin nospec_array_ptr, and userspace victim
+function uses the ARM header builtin routine in this configuration.
 
 <<<<<<< HEAD
 Compile spectre for x86:

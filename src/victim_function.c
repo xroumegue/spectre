@@ -34,6 +34,25 @@ void victim_function(size_t x) {
         "1:\n\t"
         "ret\n\t"
         );
+#elif defined __arm__
+    asm volatile (
+        "LDR R1, =array1_size\n\t"
+        "LDR R2, =array1\n\t"
+        "LDR R3, =array2\n\t"
+        "LDR R3, [R3]\n\t"
+        "LDR R2, [R2]\n\t"
+        "LDR R1, [R1]\n\t"
+        "CMP R1, R0\n\t"
+        "BXLS LR\n\t"
+        "LDRB R0, [R2, R0]\n\t"
+        "LDRB R0, [R3, R0, LSL #9]\n\t"
+        "LDR  R3, =temp\n\t"
+        "MOV  R2, R3\n\t"
+        "LDRB R3, [R3]\n\t"
+        "AND  R3, R3, R0\n\t"
+        "STRB R3, [R2]\n\t"
+        "BX LR\n\t"
+        );
 
 #else
   if (x < *array1_size) {

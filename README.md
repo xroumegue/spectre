@@ -93,6 +93,14 @@ by the system call should be negligible (assuming the system call latency is rou
 The exploit measures the cache hit and miss time, through a simple calibration
 routine, and determine a threshold used during voting process.
 
+#### Observations
+
+All techniques mentioned above are working with roughly the same level of
+accuracy on x86.
+On armv7 (imx6q platform), only hardware counters are demonstrating reliable results with
+default platform configuration. Disabling the L2 cache helps to improve results
+with all methods.
+
 ### Victim function ###
 
 Our victim function implements the following as in the original spectre
@@ -103,6 +111,69 @@ publication:
 			temp &= array2[array1[x] * ARRAY2_CHAR_SIZE];
 		}
 	}
+
+On a x86 recent platform (i7-6820HQ), there is no obvious impact of the compiler
+optimization on the exploit success rate. A reasonable explanation is deepest
+LLC and quite big cache size compared to embedded platforms.
+
+Nevertheless, on ARM platforms, the exploit success rate is really dependent on
+the victim function implementation.
+Since the cache are pretty small, evictions rate is more important and it has
+been proven preferrable to avoid load instruction in the speculative secret leak
+path.
+Compiler optimization level -Os  has demonstrated the best result.
+
+Adding more features to the exploit code is getting worse the exploit
+reliability.
+For example, such assembly depends does behave the same depending on the
+remaining code exploit
+
+	00011584 <victim_function>:
+	   11584:	e59f3038 	ldr	r3, [pc, #56]	; 115c4 <victim_function+0x40>
+	   11588:	e5933000 	ldr	r3, [r3]
+	   1158c:	e5933000 	ldr	r3, [r3]
+	   11590:	e1530000 	cmp	r3, r0
+	   11594:	912fff1e 	bxls	lr
+	   11598:	e59f3028 	ldr	r3, [pc, #40]	; 115c8 <victim_function+0x44>
+	   1159c:	e59f2028 	ldr	r2, [pc, #40]	; 115cc <victim_function+0x48>
+	   115a0:	e5933000 	ldr	r3, [r3]
+	   115a4:	e7d31000 	ldrb	r1, [r3, r0]
+	   115a8:	e59f3020 	ldr	r3, [pc, #32]	; 115d0 <victim_function+0x4c>
+	   115ac:	e5933000 	ldr	r3, [r3]
+	   115b0:	e7d33481 	ldrb	r3, [r3, r1, lsl #9]
+	   115b4:	e5d21000 	ldrb	r1, [r2]
+	   115b8:	e0033001 	and	r3, r3, r1
+	   115bc:	e5c23000 	strb	r3, [r2]
+	   115c0:	e12fff1e 	bx	lr
+	   115c4:	000224c0 	.word	0x000224c0
+	   115c8:	000224bc 	.word	0x000224bc
+	   115cc:	000224ac 	.word	0x000224ac
+	   115d0:	000224b8 	.word	0x000224b8
+
+
+Hence, optimizing the victim routine in assembly has been required to get
+reliable and reproductible results.
+
+	   asm volatile (
+	       "LDR R1, =array1_size\n\t"
+	       "LDR R2, =array1\n\t"
+	       "LDR R3, =array2\n\t"
+	       "LDR R3, [R3]\n\t"
+	       "LDR R2, [R2]\n\t"
+	       "LDR R1, [R1]\n\t"
+	       "CMP R1, R0\n\t"
+	       "BXLS LR\n\t"
+	       "LDRB R0, [R2, R0]\n\t"
+	       "LDRB R0, [R3, R0, LSL #9]\n\t"
+	       "LDR  R3, =temp\n\t"
+	       "MOV  R2, R3\n\t"
+	       "LDRB R3, [R3]\n\t"
+	       "AND  R3, R3, R0\n\t"
+	       "STRB R3, [R2]\n\t"
+	       "BX LR\n\t"
+	       );
+
+The trick is to prevent memory access in the speculative path.
 
 ## Setup Build environment
 ### Fetch the source

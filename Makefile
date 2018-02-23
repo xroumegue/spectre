@@ -24,6 +24,10 @@ ifdef MITIGATION
 CFLAGS += -DMITIGATION_BUILTIN_LOAD_NO_SPECULATE
 endif
 
+ifeq ($(ARCH), arm)
+   CFLAGS += -marm
+endif
+
 CFLAGS_VICTIM= -Os
 
 src/spectre.o: src/spectre.c

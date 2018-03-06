@@ -12,41 +12,56 @@ static void
 enable_cpu_counters(void* data)
 {
   int junk;
-  pr_info(": enabling ARMv8 PMU counters CPU #%d", smp_processor_id());
+  int cpu = smp_processor_id();
+  pr_info(": enabling ARMv8 PMU counters CPU #%d", cpu);
 
   /*
    * sctrl el1
    */
   asm volatile("mrs %0, sctlr_el1" : "=r"(junk));
-  pr_info("sctlr_el1: %x\n", junk);
+  pr_info("[cpu %d]sctlr_el1: %x\n", cpu, junk);
 
   /*
    * PMU ctrl el0
    */
   asm volatile("mrs %0, pmcr_el0" : "=r"(junk));
-  pr_info("pmcr_el0: %x\n", junk);
   junk |= 1;
   asm volatile("msr pmcr_el0, %0":: "r"(junk));
   asm volatile("mrs %0, pmcr_el0" : "=r"(junk));
-  pr_info("pmcr_el0: %x\n", junk);
-  junk = (1 << 31);
+  pr_info("[cpu %d]pmcr_el0: %x\n", cpu, junk);
+  /*
+   * PMU PMCNTENSET_EL0
+   */
+  asm volatile("mrs %0, pmcntenset_el0": "=r"(junk));
+  junk |= (1 << 31);
   asm volatile("msr pmcntenset_el0, %0":: "r"(junk));
-  // Enable user mode access
-  // Read it
-  asm volatile("mrs %0, pmuserenr_el0" : "=r"(junk));
-  pr_info("pmuserenr_el0: %x\n", junk);
+  asm volatile("mrs %0, pmcntenset_el0": "=r"(junk));
+  pr_info("[cpu %d]pmcntenset_el0: %x\n", cpu, junk);
 
+  /*
+   * PMU PMUSERENT_EL0
+   */
   asm volatile("msr pmuserenr_el0, %0" :: "r"(0xf));
+  asm volatile("mrs %0, pmuserenr_el0" : "=r"(junk));
+  pr_info("[cpu %d]pmuserenr_el0: %x\n", cpu, junk);
 
 }
 
 static void
 disable_cpu_counters(void* data)
 {
-  pr_info(": disabling ARM PMU counters on CPU #%d", smp_processor_id());
+  int junk;
+  int cpu = smp_processor_id();
+  pr_info(": disabling ARM PMU counters on CPU #%d", cpu);
 
-  // Enable user mode access
-  asm volatile("msr pmuserenr_el0, %0" :: "r"(0x0));
+  asm volatile("mrs %0, pmcr_el0" : "=r"(junk));
+  pr_info("[cpu %d]pmcr_el0: %x\n", cpu, junk);
+
+  asm volatile("mrs %0, pmcntenset_el0": "=r"(junk));
+  pr_info("[cpu %d]pmcntenset_el0: %x\n", cpu, junk);
+
+  asm volatile("mrs %0, pmuserenr_el0" : "=r"(junk));
+  pr_info("[cpu %d]pmuserenr_el0: %x\n", cpu, junk);
 }
 
 static int __init

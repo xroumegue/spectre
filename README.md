@@ -159,6 +159,7 @@ reliable and reproductible results.
 	       "LDR R3, [R3]\n\t"
 	       "LDR R2, [R2]\n\t"
 	       "LDR R1, [R1]\n\t"
+	       "LDR R1, [R1]\n\t"
 	       "CMP R1, R0\n\t"
 	       "BXLS LR\n\t"
 	       "LDRB R0, [R2, R0]\n\t"

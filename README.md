@@ -97,7 +97,7 @@ routine, and determine a threshold used during voting process.
 
 All techniques mentioned above are working with roughly the same level of
 accuracy on x86.
-On armv7 (imx6q platform), only hardware counters are demonstrating reliable results with
+On armv7 (imx6q platform) and armv8 (imx8qm platform), only hardware counters are demonstrating reliable results with
 default platform configuration. Disabling the L2 cache helps to improve results
 with all methods.
 
@@ -199,7 +199,30 @@ linux-imx$ export KDIR=$(pwd)
 
 
 ### imx8
-TBD
+####  Build the kernel
++ Checkout a imx8qm kernel
+
+```
+spectre$ git clone https://github.com/nxp-imx/linux-imx.git
+spectre$ cd linux-imx
+linux-imx$ git checkout imx_4.9.51_imx8_beta2
+linux-imx$ export KDIR=$(pwd)
+linux-imx$ export CROSS_COMPILE=aarch64-linux-gnu-
+linux-imx$ make -j$(nproc) Image dtbs modules
+```
+
+####  Build the performance monitoring unit kernel module
++ Chdir to the pmu folder and build the kernel module to enable and authorize
+performance monitoring counter use from userspace
+
+```
+pmu$ make \
+  -C "${KDIR}" \
+  M=$PWD \
+  ARCH=arm64 \
+  CROSS_COMPILE="${CROSS_COMPILE}" \
+  modules
+```
 
 ## Building
 #### Selecting the measurement method
@@ -227,9 +250,13 @@ spectre$ make CROSS_COMPILE=$CROSS_COMPILE CC=${CROSS_COMPILE}gcc KDIR=${KDIR} A
 spectre$ make CROSS_COMPILE=$CROSS_COMPILE CC=${CROSS_COMPILE}gcc KDIR=${KDIR} ARCH=arm all
 ```
 
-### ARMv8 (imx8)
-TBD
+### ARMv8 (imx8 - cortex A72)
 
+```
+spectre$ CROSS_COMPILE=aarch64-linux-gnu-
+spectre$ make CROSS_COMPILE=$CROSS_COMPILE CC=${CROSS_COMPILE}gcc KDIR=${KDIR} ARCH=arm64 clean
+spectre$ make CROSS_COMPILE=$CROSS_COMPILE CC=${CROSS_COMPILE}gcc KDIR=${KDIR} ARCH=arm64 all
+```
 
 ## Running the exploit
 ### Spectre Variant 1
@@ -418,6 +445,18 @@ Reading at malicious_x = 0x6e9db8b6ce83... Success: 0x2E=’.’ score=2
 Note the kernel secret .i.e. "The quick brown fox jumps over the lazy dog." is
 different than the userspace secret .i.e. "The Magic Words are squeamish
 Ossifrage."
+
+##### imx8qm
+
+Only the cortex-A72 is vulnerable to the attack, so you have to be sure to get
+the exploit running on the cortex-A72 core.
+You can achieve this using taskset linux utilities to pin the process to the
+desired cores, such as (assuming cortex-A72 cores are on core4/5):
+
+```
+spectre$ insmod armv8_pmu.ko
+spectre$ taskset 30 ./spectre
+```
 
 ## Mitigations ##
 ### Spectre Variant 1 ###

@@ -192,7 +192,7 @@ patches folder.
 spectre$ git clone https://github.com/nxp-imx/linux-imx.git
 spectre$ cd linux-imx
 linux-imx$ git checkout imx_4.9.11_1.0.0_ga
-linux-imx$ git am ../patches/*\**
+linux-imx$ git am ../patches/*
 linux-imx$ make
 linux-imx$ export KDIR=$(pwd)
 ```
@@ -200,12 +200,13 @@ linux-imx$ export KDIR=$(pwd)
 
 ### imx8
 ####  Build the kernel
-+ Checkout a imx8qm kernel
++ Checkout a imx8qm kernel and apply the required patches
 
 ```
 spectre$ git clone https://github.com/nxp-imx/linux-imx.git
 spectre$ cd linux-imx
 linux-imx$ git checkout imx_4.9.51_imx8_beta2
+linux-imx$ git am ../patches/imx8/*
 linux-imx$ export KDIR=$(pwd)
 linux-imx$ export CROSS_COMPILE=aarch64-linux-gnu-
 linux-imx$ make -j$(nproc) Image dtbs modules
@@ -571,8 +572,3 @@ exploit variants.
 Kernel gadget uses the kernel builtin nospec_array_ptr, and userspace victim
 function uses the ARM header builtin routine in this configuration.
 
-<<<<<<< HEAD
-Compile spectre for x86:
-make
-=======
->>>>>>> 011552b (README: Elaborate the build and reproduction steps.)

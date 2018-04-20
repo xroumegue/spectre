@@ -1,3 +1,10 @@
+/*
+ * Author: Xavier Roumegue <xroumegue@gmail.com>
+ *
+ * v1.0:
+ *      - Support for armv7/8 assembly optimization
+ *      - Support for safe version
+ */
 #include <stdint.h>
 #include <stdlib.h>
 

@@ -1,3 +1,14 @@
+/*
+ * Originally imported from spectre publication
+ * v1.0: Author Xavier Roumegue
+ *      - Adaptation for ARMv8, ARMv7
+ *      - Support of differents timing measurement methods:
+ *          * HW counter
+ *          * thread
+ *          * lib timer
+ *      - Support for kernel driver victim
+ * */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>

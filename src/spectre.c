@@ -152,14 +152,14 @@ static inline uint64_t timed_read(volatile uint8_t *addr) {
 #elif defined __aarch64__
 /* Cortex ARM V8 PMU counter */
 static inline uint64_t timed_read(volatile uint8_t *addr) {
-    register uint64_t time;
+    register uint64_t time1, time2;
     int junk = 0;
 
-    asm volatile ("isb ; msr pmccntr_el0, %0" :: "r"(0));
+    asm volatile ("isb ; mrs %0, pmccntr_el0" : "=r" (time1));
     junk = * addr; /* MEMORY ACCESS TO TIME */
-    asm volatile ("isb ; mrs %0, pmccntr_el0" : "=r" (time));
+    asm volatile ("isb ; mrs %0, pmccntr_el0" : "=r" (time2));
 
-    return (uint64_t) time;
+    return (uint64_t) time2 - time1;
 
 }
 

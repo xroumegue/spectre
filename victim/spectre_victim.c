@@ -47,7 +47,59 @@ static const uint8_t array1_rom[160] = {
 };
 
 static uint8_t padding[4096] = {0};
+
+#define LONG_SECRET
+
+#ifndef LONG_SECRET
 static char *secret = "The quick brown fox jumps over the lazy dog.";
+#else
+
+#ifndef FRENCH_SECRET
+static char *secret = \
+"One day a shepherd discovered a fat Pig in the meadow \
+where his Sheep were pastured. He very quickly captured the porker, \
+which squealed at the top of its voice the moment the Shepherd laid his hands \
+on it. You would have thought, to hear the loud squealing, that the Pig was \
+being cruelly hurt. But in spite of its squeals and struggles to escape, \
+the Shepherd tucked his prize under his arm and started off to the butcher’s \
+in the marketplace. The Sheep in the pasture were much astonished and amused \
+at the Pig’s behavior and followed the Shepherd and his charge to the \
+pasture gate.\
+\
+'What makes you squeal like that?' asked one of the Sheep. \
+'The Shepherd often catches and carries off one of us. But we should feel very\
+ much ashamed to make such a terrible fuss about it like you do.'\
+\
+'That is all very well,' replied the Pig, with a squeal and a frantic kick. \
+'When he catches you he is only after your wool. But he wants my bacon! gree-ee-ee!' \
+\
+Moral: It is easy to be brave when there is no danger. \
+Don’t compare two different situations without understanding them.";
+
+#else
+static char *secret = \
+"Maître Corbeau sur un arbre perché,\
+Tenait en son bec un fromage.\
+Maître Renard par l’odeur alléché\
+Lui tint à peu près ce langage :\
+Et bonjour, Monsieur du Corbeau.\
+\
+Que vous êtes joli ! que vous me semblez beau !\
+Sans mentir, si votre ramage\
+Se rapporte à votre plumage,\
+Vous êtes le Phenix des hôtes de ces bois.\
+À ces mots le Corbeau ne se sent pas de joie :\
+Et pour montrer sa belle voix,\
+Il ouvre un large bec, laisse tomber sa proie.\
+Le Renard s’en saisit, et dit : Mon bon Monsieur,\
+Apprenez que tout flatteur\
+Vit aux dépens de celui qui l’écoute.\
+Cette leçon vaut bien un fromage sans doute.\
+Le Corbeau honteux et confus\
+Jura, mais un peu tard, qu’on ne l’y prendrait plus.\
+";
+#endif
+#endif
 
 static uint8_t temp = 0; /* Used so compiler won’t optimize out victim_function() */
 #ifdef MITIGATION_BUILTIN_LOAD_NO_SPECULATE

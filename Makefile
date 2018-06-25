@@ -2,7 +2,7 @@
 
 
 LDFLAGS=
-CFLAGS= -fno-strict-overflow -Iinclude -D_GNU_SOURCE
+CFLAGS= -fno-strict-overflow -Iinclude -D_GNU_SOURCE -fPIE
 
 ifeq ($(COUNTER),HW)
   CFLAGS += -DUSE_CPU_COUNTER
